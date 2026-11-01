@@ -12,7 +12,6 @@ package com.truthbean.debbie.bus;
 import com.truthbean.Logger;
 import com.truthbean.LoggerFactory;
 import com.truthbean.debbie.bean.BeanInfoManager;
-import com.truthbean.debbie.bean.DebbieReflectionBeanFactory;
 import com.truthbean.debbie.bean.SimpleBeanFactory;
 import com.truthbean.debbie.boot.DebbieModuleStarter;
 import com.truthbean.debbie.bus.broker.BusMessageBroker;
@@ -55,18 +54,15 @@ public class BusModuleStarter implements DebbieModuleStarter {
     public void registerBean(ApplicationContext applicationContext, BeanInfoManager beanInfoManager) {
         var configBeanInfo = new PropertiesConfigurationBeanFactory<>(new BusProperties(), BusConfiguration.class);
         beanInfoManager.registerBeanInfo(configBeanInfo);
+        BusConfiguration configuration = configBeanInfo.factoryBean(applicationContext);
 
-        var identityBeanInfo = new DebbieReflectionBeanFactory<>(BusIdentity.class);
-        identityBeanInfo.addBeanName("busIdentity", BusIdentity.class.getName());
-        beanInfoManager.registerBeanInfo(identityBeanInfo);
+        BusIdentity self = new BusIdentity(configuration.getId());
+        var identityBeanFactory = new SimpleBeanFactory<>(self, BusIdentity.class, "busIdentity");
+        beanInfoManager.registerBeanInfo(identityBeanFactory);
 
-        var destinationBeanInfo = new DebbieReflectionBeanFactory<>(BusDestination.class);
-        destinationBeanInfo.addBeanName("busDestination", BusDestination.class.getName());
-        beanInfoManager.registerBeanInfo(destinationBeanInfo);
-
-        var publisherBeanInfo = new DebbieReflectionBeanFactory<>(BusEventPublisher.class);
-        publisherBeanInfo.addBeanName("busEventPublisher", BusEventPublisher.class.getName());
-        beanInfoManager.registerBeanInfo(publisherBeanInfo);
+        BusDestination defaultDestination = BusDestination.of(configuration.getDestination());
+        var destinationBeanFactory = new SimpleBeanFactory<>(defaultDestination, BusDestination.class, "busDestination");
+        beanInfoManager.registerBeanInfo(destinationBeanFactory);
     }
 
     @Override
@@ -83,14 +79,8 @@ public class BusModuleStarter implements DebbieModuleStarter {
             return;
         }
 
-        BusIdentity self = new BusIdentity(configuration.getId());
-        var identityBeanFactory = new SimpleBeanFactory<>(self, BusIdentity.class, "busIdentity");
-        beanInfoManager.registerBeanInfo(identityBeanFactory);
-
-        BusDestination defaultDestination = BusDestination.of(configuration.getDestination());
-        var destinationBeanFactory = new SimpleBeanFactory<>(defaultDestination, BusDestination.class, "busDestination");
-        beanInfoManager.registerBeanInfo(destinationBeanFactory);
-
+        BusIdentity self = factory.factory("busIdentity", BusIdentity.class);
+        BusDestination defaultDestination = factory.factory("busDestination", BusDestination.class);
         BusMessageBroker resolved = resolveBroker(configuration);
         if (resolved == null) {
             LOGGER.warn("no BusMessageBrokerFactory matched debbie.bus.broker=" + configuration.getBroker()
