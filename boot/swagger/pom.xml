@@ -65,7 +65,7 @@
         <dependency>
             <groupId>io.swagger.core.v3</groupId>
             <artifactId>swagger-core-jakarta</artifactId>
-            <version>${swagger.version}</version>
+            <version>2.2.56</version>
         </dependency>
 
         <dependency>
