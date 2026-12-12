@@ -17,7 +17,7 @@ module com.truthbean.debbie.mybatisplus {
 
     requires transitive com.truthbean.debbie.mybatis;
 
-    requires static mybatis.plus.core;
+    requires static com.baomidou.mybatis.plus;
 
     provides com.truthbean.debbie.boot.DebbieModuleStarter
             with com.truthbean.debbie.mybatisplus.MybatisPlusModuleStarter;
